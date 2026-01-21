@@ -1,0 +1,43 @@
+const express = require("express");
+const bodyParser = require("body-parser");
+const cors = require("cors");
+const { v4: uuidv4 } = require("uuid");
+
+const app = express();
+app.use(cors());
+app.use(bodyParser.json());
+
+const users = [];
+const auctions = [];
+const bids = [];
+
+app.get("/", (req, res) => res.send("Elite Vehicle Auctions API running"));
+
+app.post("/users/register", (req, res) => {
+  const { name, email } = req.body;
+  const user = { id: uuidv4(), name, email, membership: "intro", createdAt: new Date() };
+  users.push(user);
+  res.json(user);
+});
+
+app.post("/auctions", (req, res) => {
+  const { sellerId, make, model, grade, reservePrice, endTime } = req.body;
+  const auction = { id: uuidv4(), sellerId, make, model, grade, reservePrice, endTime: new Date(endTime), status: "LIVE", createdAt: new Date() };
+  auctions.push(auction);
+  res.json(auction);
+});
+
+app.get("/auctions", (req, res) => res.json(auctions.filter(a => a.status === "LIVE")));
+
+app.post("/bids", (req, res) => {
+  const { userId, auctionId, amount } = req.body;
+  const auction = auctions.find(a => a.id === auctionId);
+  if (!auction) return res.status(404).json({ error: "Auction not found" });
+  if (new Date() > auction.endTime) return res.status(400).json({ error: "Auction ended" });
+  const bid = { id: uuidv4(), userId, auctionId, amount, timestamp: new Date() };
+  bids.push(bid);
+  res.json(bid);
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
